@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="Chore Chart"/>
+<title>Chore Chart</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f0; min-height: 100vh; }
+.app { padding: 1rem; max-width: 600px; margin: 0 auto; }
+.header { text-align: center; margin-bottom: 1.25rem; padding-top: 0.5rem; }
+.title { font-size: 26px; font-weight: 600; color: #1a1a1a; }
+.subtitle { font-size: 13px; color: #888; margin-top: 3px; }
+.star-bar { background: #fff; border-radius: 14px; padding: .875rem 1.25rem; display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+.star-count { font-size: 28px; font-weight: 600; color: #BA7517; }
+.star-label { font-size: 11px; color: #888; margin-top: 2px; }
+.progress-wrap { flex: 1; margin: 0 1rem; }
+.progress-track { background: #e5e5e5; border-radius: 99px; height: 10px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 99px; transition: width 0.4s ease; }
+.progress-fill.daily { background: #EF9F27; }
+.progress-fill.weekly { background: #1D9E75; }
+.progress-text { font-size: 11px; color: #888; margin-top: 4px; text-align: right; }
+.section-label { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: .06em; margin-bottom: .6rem; display: flex; align-items: center; gap: 8px; }
+.badge { font-size: 10px; padding: 2px 7px; border-radius: 99px; font-weight: 600; }
+.badge-daily { background: #FAEEDA; color: #854F0B; }
+.badge-weekly { background: #E1F5EE; color: #0F6E56; }
+.chore-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1.1rem; }
+.chore-card { background: #fff; border: 1.5px solid #ebebeb; border-radius: 14px; padding: .875rem .75rem; cursor: pointer; transition: transform .15s, border-color .15s, background .15s; user-select: none; -webkit-user-select: none; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; min-height: 105px; justify-content: center; position: relative; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+.chore-card:active { transform: scale(.95); }
+.chore-card.done-daily { background: #EAF3DE; border-color: #97C459; }
+.chore-card.done-weekly { background: #E1F5EE; border-color: #1D9E75; }
+.chore-icon { font-size: 30px; line-height: 1; }
+.chore-name { font-size: 13px; font-weight: 600; color: #1a1a1a; line-height: 1.3; }
+.chore-stars { font-size: 11px; color: #BA7517; }
+.chore-check { position: absolute; top: 7px; right: 9px; font-size: 16px; opacity: 0; transition: opacity .2s; }
+.chore-card.done-daily .chore-check, .chore-card.done-weekly .chore-check { opacity: 1; }
+.chore-card.done-daily .chore-name { color: #3B6D11; }
+.chore-card.done-weekly .chore-name { color: #0F6E56; }
+.tabs { display: flex; gap: 8px; margin-bottom: 1.1rem; }
+.tab { flex: 1; padding: .6rem; border: 1.5px solid #ddd; border-radius: 10px; background: #fff; color: #888; font-size: 12px; font-weight: 600; cursor: pointer; transition: background .15s, color .15s; text-align: center; -webkit-tap-highlight-color: transparent; }
+.tab.active-daily { background: #FAEEDA; color: #854F0B; border-color: #EF9F27; }
+.tab.active-weekly { background: #E1F5EE; color: #0F6E56; border-color: #1D9E75; }
+.tab.active-parent { background: #EEEDFE; color: #3C3489; border-color: #7F77DD; }
+.view { display: none; }
+.view.visible { display: block; }
+.reset-row { display: flex; gap: 10px; margin-top: .5rem; }
+.reset-btn { flex: 1; padding: .7rem; border: 1.5px solid #ddd; border-radius: 10px; background: #fff; color: #888; font-size: 13px; cursor: pointer; }
+.week-reset-info { font-size: 11px; color: #aaa; text-align: center; margin-top: 6px; }
+/* PIN */
+.pin-screen { text-align: center; padding: 1.5rem 1rem; }
+.pin-title { font-size: 16px; font-weight: 600; color: #1a1a1a; margin-bottom: .4rem; }
+.pin-subtitle { font-size: 13px; color: #888; margin-bottom: 1.25rem; }
+.pin-dots { display: flex; justify-content: center; gap: 14px; margin-bottom: 1.25rem; }
+.pin-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #ccc; background: transparent; transition: background .15s; }
+.pin-dot.filled { background: #7F77DD; border-color: #7F77DD; }
+.pin-pad { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; max-width: 240px; margin: 0 auto; }
+.pin-btn { padding: 1rem; border: 1.5px solid #ddd; border-radius: 12px; background: #fff; color: #1a1a1a; font-size: 20px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pin-btn:active { background: #f0f0f0; transform: scale(.95); }
+.pin-error { font-size: 13px; color: #cc3333; margin-top: .75rem; min-height: 18px; }
+/* Summary */
+.summary-card { background: #fff; border-radius: 14px; padding: .875rem 1.1rem; margin-bottom: .875rem; box-shadow: 0 1px 4px rgba(0,0,0,0.07); }
+.summary-title { font-size: 14px; font-weight: 600; color: #1a1a1a; margin-bottom: .6rem; }
+.metric-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: .875rem; }
+.metric { background: #f5f5f0; border-radius: 10px; padding: .6rem; text-align: center; }
+.metric-val { font-size: 20px; font-weight: 600; color: #1a1a1a; }
+.metric-lbl { font-size: 10px; color: #888; margin-top: 2px; }
+.chore-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #f0f0f0; font-size: 13px; }
+.chore-row:last-child { border-bottom: none; }
+.chore-row-name { color: #1a1a1a; display: flex; align-items: center; gap: 6px; }
+.chore-row-status { font-size: 11px; font-weight: 600; }
+.status-done { color: #3B6D11; }
+.status-pending { color: #854F0B; }
+.sec-div { font-size: 10px; font-weight: 600; color: #aaa; text-transform: uppercase; letter-spacing: .06em; padding: 8px 0 4px; }
+.lock-btn { width: 100%; padding: .7rem; border: 1.5px solid #AFA9EC; border-radius: 10px; background: #EEEDFE; color: #3C3489; font-size: 13px; cursor: pointer; margin-top: .5rem; font-weight: 600; }
+/* Chore manager */
+.mgr-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: .6rem; }
+.mgr-item { display: flex; align-items: center; justify-content: space-between; background: #f5f5f0; border-radius: 10px; padding: .5rem .75rem; font-size: 13px; }
+.mgr-item-left { display: flex; align-items: center; gap: 8px; color: #1a1a1a; }
+.mgr-del { background: none; border: none; cursor: pointer; font-size: 18px; color: #cc3333; padding: 0 4px; line-height: 1; }
+.add-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.add-row input, .add-row select { flex: 1; min-width: 80px; padding: .5rem .75rem; border: 1.5px solid #ddd; border-radius: 10px; font-size: 13px; background: #fff; color: #1a1a1a; }
+.add-btn { padding: .5rem .9rem; border: 1.5px solid #AFA9EC; border-radius: 10px; background: #EEEDFE; color: #3C3489; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.mgr-err { font-size: 11px; color: #cc3333; margin-top: 4px; min-height: 14px; }
+.mgr-section { margin-bottom: 1rem; }
+
+/* Fireworks */
+.fw-stage { display: none; position: fixed; inset: 0; background: rgba(6,6,15,0.96); z-index: 9999; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; }
+.fw-stage.active { display: flex; }
+.fw-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fw-msg { position: relative; z-index: 2; text-align: center; color: #fff; font-size: 28px; font-weight: 700; text-shadow: 0 0 30px rgba(255,220,100,1); padding: 0 1.5rem; font-family: -apple-system, sans-serif; }
+.fw-sub { position: relative; z-index: 2; color: rgba(255,255,255,0.6); font-size: 15px; margin-top: 12px; font-family: -apple-system, sans-serif; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <div class="title">⭐ Chore Chart</div>
+    <div class="subtitle" id="day-label"></div>
+  </div>
+
+  <div class="star-bar">
+    <div>
+      <div class="star-count" id="star-display">⭐ 0</div>
+      <div class="star-label">stars earned</div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill daily" id="progress-fill" style="width:0%"></div></div>
+      <div class="progress-text" id="progress-text">0 of 0 done</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active-daily" id="tab-daily" onclick="switchTab('daily')">📅 Today</div>
+    <div class="tab" id="tab-weekly" onclick="switchTab('weekly')">📆 This Week</div>
+    <div class="tab" id="tab-parent" onclick="switchTab('parent')">🔒 Parent</div>
+  </div>
+
+  <!-- Daily -->
+  <div class="view visible" id="view-daily">
+    <div class="section-label">Morning <span class="badge badge-daily">Daily</span></div>
+    <div class="chore-grid" id="morning-grid"></div>
+    <div class="section-label">Afternoon <span class="badge badge-daily">Daily</span></div>
+    <div class="chore-grid" id="afternoon-grid"></div>
+    <div class="section-label">Evening <span class="badge badge-daily">Daily</span></div>
+    <div class="chore-grid" id="evening-grid"></div>
+    <div class="reset-row"><button class="reset-btn" onclick="resetDaily()">Reset today's chores</button></div>
+  </div>
+
+  <!-- Weekly -->
+  <div class="view" id="view-weekly">
+    <div class="section-label">This Week <span class="badge badge-weekly">Resets Monday</span></div>
+    <div class="chore-grid" id="weekly-grid"></div>
+    <div class="reset-row"><button class="reset-btn" onclick="resetWeekly()">Reset weekly chores</button></div>
+    <div class="week-reset-info" id="week-reset-info"></div>
+  </div>
+
+  <!-- Parent -->
+  <div class="view" id="view-parent">
+    <div id="pin-screen" class="pin-screen">
+      <div class="pin-title">Parent View</div>
+      <div class="pin-subtitle">Enter your 4-digit PIN</div>
+      <div class="pin-dots">
+        <div class="pin-dot" id="d0"></div><div class="pin-dot" id="d1"></div>
+        <div class="pin-dot" id="d2"></div><div class="pin-dot" id="d3"></div>
+      </div>
+      <div class="pin-pad">
+        <button class="pin-btn" onclick="pinPress('1')">1</button>
+        <button class="pin-btn" onclick="pinPress('2')">2</button>
+        <button class="pin-btn" onclick="pinPress('3')">3</button>
+        <button class="pin-btn" onclick="pinPress('4')">4</button>
+        <button class="pin-btn" onclick="pinPress('5')">5</button>
+        <button class="pin-btn" onclick="pinPress('6')">6</button>
+        <button class="pin-btn" onclick="pinPress('7')">7</button>
+        <button class="pin-btn" onclick="pinPress('8')">8</button>
+        <button class="pin-btn" onclick="pinPress('9')">9</button>
+        <button class="pin-btn" onclick="pinClear()" style="font-size:13px;">Clear</button>
+        <button class="pin-btn" onclick="pinPress('0')">0</button>
+        <button class="pin-btn" onclick="pinBack()">⌫</button>
+      </div>
+      <div class="pin-error" id="pin-error"></div>
+      <div style="font-size:12px;color:#aaa;margin-top:1rem;">Default PIN: 1234</div>
+    </div>
+
+    <div id="summary-screen" style="display:none;">
+      <div class="summary-card">
+        <div class="summary-title">Overview</div>
+        <div class="metric-row">
+          <div class="metric"><div class="metric-val" id="m-daily-done">0/0</div><div class="metric-lbl">Daily done</div></div>
+          <div class="metric"><div class="metric-val" id="m-weekly-done">0/0</div><div class="metric-lbl">Weekly done</div></div>
+          <div class="metric"><div class="metric-val" id="m-stars">0</div><div class="metric-lbl">Total stars</div></div>
+        </div>
+        <div class="sec-div">Daily chores</div>
+        <div id="summary-daily-list"></div>
+        <div class="sec-div" style="margin-top:6px;">Weekly chores</div>
+        <div id="summary-weekly-list"></div>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-title">Manage Chores</div>
+        <div class="mgr-section">
+          <div class="sec-div">Daily chores</div>
+          <div class="mgr-list" id="mgr-daily-list"></div>
+          <div class="add-row">
+            <input type="text" id="add-daily-icon" placeholder="Emoji" style="max-width:64px;" maxlength="4"/>
+            <input type="text" id="add-daily-name" placeholder="Chore name"/>
+            <select id="add-daily-section">
+              <option value="morning">Morning</option>
+              <option value="afternoon">Afternoon</option>
+              <option value="evening">Evening</option>
+            </select>
+            <input type="number" id="add-daily-stars" placeholder="⭐" min="1" max="5" style="max-width:58px;"/>
+            <button class="add-btn" onclick="addDaily()">+ Add</button>
+          </div>
+          <div class="mgr-err" id="add-daily-err"></div>
+        </div>
+        <div class="mgr-section">
+          <div class="sec-div">Weekly chores</div>
+          <div class="mgr-list" id="mgr-weekly-list"></div>
+          <div class="add-row">
+            <input type="text" id="add-weekly-icon" placeholder="Emoji" style="max-width:64px;" maxlength="4"/>
+            <input type="text" id="add-weekly-name" placeholder="Chore name"/>
+            <input type="number" id="add-weekly-stars" placeholder="⭐" min="1" max="5" style="max-width:58px;"/>
+            <button class="add-btn" onclick="addWeekly()">+ Add</button>
+          </div>
+          <div class="mgr-err" id="add-weekly-err"></div>
+        </div>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-title">Change PIN</div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="password" id="new-pin" maxlength="4" placeholder="New 4-digit PIN" style="flex:1;padding:.6rem .75rem;border:1.5px solid #ddd;border-radius:10px;font-size:14px;"/>
+          <button onclick="changePin()" style="padding:.6rem 1rem;border:1.5px solid #AFA9EC;border-radius:10px;background:#EEEDFE;color:#3C3489;font-size:13px;font-weight:600;cursor:pointer;">Save</button>
+        </div>
+        <div id="pin-change-msg" style="font-size:12px;margin-top:6px;min-height:16px;color:#3B6D11;"></div>
+      </div>
+
+      <button class="lock-btn" onclick="lockParent()">🔒 Lock Parent View</button>
+    </div>
+  </div>
+</div>
+
+<!-- Fireworks overlay -->
+<div class="fw-stage" id="fw-stage" onclick="closeFw()">
+  <canvas class="fw-canvas" id="fw-canvas"></canvas>
+  <div class="fw-msg" id="fw-msg"></div>
+  <div class="fw-sub">Tap anywhere to close</div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const n=new Date();
+document.getElementById('day-label').textContent=DAYS[n.getDay()]+', '+n.toLocaleDateString('en-US',{month:'long',day:'numeric'});
+
+function getWeekKey(){const d=new Date(),day=d.getDay(),diff=d.getDate()-day+(day===0?-6:1),mon=new Date(d);mon.setDate(diff);return'wk_'+mon.toISOString().slice(0,10);}
+function daysUntilMonday(){const d=new Date().getDay();return d===1?7:(8-d)%7;}
+
+const DK='chores_daily_v5',WK='chores_weekly_'+getWeekKey(),PK='parent_pin',DDK='daily_def',WDK='weekly_def';
+
+const defDaily={
+  morning:[{id:'bed',icon:'🛏️',name:'Make your bed',stars:2},{id:'pjs',icon:'👕',name:'Put PJs away',stars:1},{id:'teeth-am',icon:'🦷',name:'Brush teeth',stars:1},{id:'breakfast',icon:'🍽️',name:'Clear breakfast plate',stars:1}],
+  afternoon:[{id:'toys',icon:'🧸',name:'Pick up toys',stars:2},{id:'shoes',icon:'👟',name:'Put shoes away',stars:1}],
+  evening:[{id:'dinner',icon:'🥣',name:'Clear dinner plate',stars:1},{id:'teeth-pm',icon:'🪥',name:'Brush teeth & floss',stars:2},{id:'backpack',icon:'🎒',name:'Pack backpack',stars:1},{id:'dirty',icon:'🧺',name:'Dirty clothes in hamper',stars:1}]
+};
+const defWeekly=[{id:'trash',icon:'🗑️',name:'Take out trash',stars:3},{id:'vacuum',icon:'🧹',name:'Help vacuum',stars:3},{id:'pet',icon:'🐾',name:'Feed the pet',stars:2},{id:'laundry',icon:'👕',name:'Help with laundry',stars:3}];
+
+let daily=JSON.parse(localStorage.getItem(DDK)||JSON.stringify(defDaily));
+let weekly=JSON.parse(localStorage.getItem(WDK)||JSON.stringify(defWeekly));
+let dState=JSON.parse(localStorage.getItem(DK)||'{}');
+let wState=JSON.parse(localStorage.getItem(WK)||'{}');
+let pin=localStorage.getItem(PK)||'1234';
+let unlocked=false,pinEntry='',tab='daily';
+let dailyFired=!!sessionStorage.getItem('daily_fw_'+new Date().toDateString());
+let weeklyFired=!!sessionStorage.getItem('weekly_fw_'+getWeekKey());
+
+function allDaily(){return[...daily.morning,...daily.afternoon,...daily.evening];}
+function saveChores(){localStorage.setItem(DDK,JSON.stringify(daily));localStorage.setItem(WDK,JSON.stringify(weekly));}
+
+// ── TABS ──────────────────────────────────────────────────────────────────────
+function switchTab(t){
+  tab=t;
+  ['daily','weekly','parent'].forEach(x=>{
+    document.getElementById('view-'+x).classList.toggle('visible',x===t);
+    document.getElementById('tab-'+x).className='tab'+(x===t?' active-'+x:'');
+  });
+  if(t==='parent'){unlocked?showSummary():showPin();}
+  updateSummary();
+}
+
+// ── SUMMARY ───────────────────────────────────────────────────────────────────
+function updateSummary(){
+  const ad=allDaily();
+  const dd=ad.filter(c=>dState[c.id]).length;
+  const wd=weekly.filter(c=>wState[c.id]).length;
+  let stars=0;
+  ad.forEach(c=>{if(dState[c.id])stars+=c.stars;});
+  weekly.forEach(c=>{if(wState[c.id])stars+=c.stars;});
+  document.getElementById('star-display').textContent='⭐ '+stars;
+
+  let done,total;
+  if(tab==='weekly'){
+    done=wd;total=weekly.length;
+    document.getElementById('progress-fill').className='progress-fill weekly';
+    document.getElementById('week-reset-info').textContent='Resets in '+daysUntilMonday()+' days (Monday)';
+  } else {
+    done=dd;total=ad.length;
+    document.getElementById('progress-fill').className='progress-fill daily';
+  }
+  document.getElementById('progress-fill').style.width=total?Math.round(done/total*100)+'%':'0%';
+  document.getElementById('progress-text').textContent=done+' of '+total+' done';
+
+  // Fireworks triggers
+  if(dd===ad.length&&ad.length>0&&!dailyFired){
+    dailyFired=true;
+    sessionStorage.setItem('daily_fw_'+new Date().toDateString(),'1');
+    setTimeout(()=>launchFw('daily'),400);
+  }
+  if(wd===weekly.length&&weekly.length>0&&!weeklyFired){
+    weeklyFired=true;
+    sessionStorage.setItem('weekly_fw_'+getWeekKey(),'1');
+    setTimeout(()=>launchFw('weekly'),400);
+  }
+
+  if(unlocked&&tab==='parent'){
+    document.getElementById('m-daily-done').textContent=dd+'/'+ad.length;
+    document.getElementById('m-weekly-done').textContent=wd+'/'+weekly.length;
+    document.getElementById('m-stars').textContent=stars;
+    renderSummaryLists();renderMgrLists();
+  }
+}
+
+// ── FIREWORKS ─────────────────────────────────────────────────────────────────
+let fwAnim=null,particles=[];
+
+function launchFw(type){
+  const stage=document.getElementById('fw-stage');
+  const canvas=document.getElementById('fw-canvas');
+  const msg=document.getElementById('fw-msg');
+  msg.textContent=type==='weekly'?'🏆 All Weekly Chores Done!':'⭐ All Daily Chores Done!';
+  stage.classList.add('active');
+  canvas.width=window.innerWidth;
+  canvas.height=window.innerHeight;
+  particles=[];
+  if(fwAnim)cancelAnimationFrame(fwAnim);
+  for(let i=0;i<8;i++)setTimeout(()=>burst(canvas),i*180);
+  let t=0;
+  function loop(){t++;if(t%50===0)burst(canvas);drawFw(canvas);fwAnim=requestAnimationFrame(loop);}
+  loop();
+}
+
+function burst(canvas){
+  const x=80+Math.random()*(canvas.width-160);
+  const y=60+Math.random()*(canvas.height*0.5);
+  const hue=Math.random()*360;
+  const count=90+Math.floor(Math.random()*50);
+  for(let i=0;i<count;i++){
+    const angle=(Math.PI*2*i)/count;
+    const speed=2+Math.random()*5;
+    particles.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,alpha:1,hue:hue+(Math.random()*40-20),size:1.5+Math.random()*2.5,decay:0.011+Math.random()*0.013,gravity:0.05+Math.random()*0.04,sparkle:Math.random()>0.65});
+  }
+}
+
+function drawFw(canvas){
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='rgba(6,6,15,0.2)';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  particles=particles.filter(p=>p.alpha>0.02);
+  for(const p of particles){
+    p.x+=p.vx;p.y+=p.vy;p.vy+=p.gravity;p.vx*=0.98;p.alpha-=p.decay;
+    ctx.save();
+    ctx.globalAlpha=p.alpha*(p.sparkle&&Math.random()>0.5?0.4+Math.random()*0.6:1);
+    ctx.fillStyle=`hsl(${p.hue},100%,${p.sparkle?'85%':'70%'})`;
+    ctx.shadowColor=`hsl(${p.hue},100%,75%)`;
+    ctx.shadowBlur=p.sparkle?8:4;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.size*(p.sparkle?1.6:1),0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  }
+}
+
+function closeFw(){
+  document.getElementById('fw-stage').classList.remove('active');
+  if(fwAnim){cancelAnimationFrame(fwAnim);fwAnim=null;}
+  particles=[];
+}
+
+// ── CHORE CARDS ───────────────────────────────────────────────────────────────
+function makeCard(c,type){
+  const div=document.createElement('div');
+  const dc=type==='weekly'?'done-weekly':'done-daily';
+  const done=type==='weekly'?!!wState[c.id]:!!dState[c.id];
+  div.className='chore-card'+(done?' '+dc:'');
+  if(type==='weekly')div.dataset.wid=c.id;else div.dataset.id=c.id;
+  div.onclick=type==='weekly'?()=>toggleWeekly(c.id):()=>toggleDaily(c.id);
+  div.innerHTML='<span class="chore-check">✅</span><span class="chore-icon">'+c.icon+'</span><span class="chore-name">'+c.name+'</span><span class="chore-stars">+'+c.stars+' ⭐</span>';
+  return div;
+}
+function rebuildGrids(){
+  ['morning','afternoon','evening'].forEach(s=>{const g=document.getElementById(s+'-grid');g.innerHTML='';daily[s].forEach(c=>g.appendChild(makeCard(c,'daily')));});
+}
+function rebuildWeekly(){const g=document.getElementById('weekly-grid');g.innerHTML='';weekly.forEach(c=>g.appendChild(makeCard(c,'weekly')));}
+
+function toggleDaily(id){dState[id]=!dState[id];localStorage.setItem(DK,JSON.stringify(dState));const el=document.querySelector('[data-id="'+id+'"]');if(el)el.classList.toggle('done-daily',dState[id]);updateSummary();}
+function toggleWeekly(id){wState[id]=!wState[id];localStorage.setItem(WK,JSON.stringify(wState));const el=document.querySelector('[data-wid="'+id+'"]');if(el)el.classList.toggle('done-weekly',wState[id]);updateSummary();}
+
+function resetDaily(){if(!confirm('Reset today\'s chores?'))return;dState={};localStorage.setItem(DK,JSON.stringify(dState));dailyFired=false;sessionStorage.removeItem('daily_fw_'+new Date().toDateString());document.querySelectorAll('.chore-card.done-daily').forEach(c=>c.classList.remove('done-daily'));updateSummary();}
+function resetWeekly(){if(!confirm('Reset weekly chores?'))return;wState={};localStorage.setItem(WK,JSON.stringify(wState));weeklyFired=false;sessionStorage.removeItem('weekly_fw_'+getWeekKey());document.querySelectorAll('.chore-card.done-weekly').forEach(c=>c.classList.remove('done-weekly'));updateSummary();}
+
+// ── PARENT ────────────────────────────────────────────────────────────────────
+function showPin(){document.getElementById('pin-screen').style.display='block';document.getElementById('summary-screen').style.display='none';pinEntry='';updateDots();}
+function showSummary(){document.getElementById('pin-screen').style.display='none';document.getElementById('summary-screen').style.display='block';updateSummary();}
+function updateDots(){for(let i=0;i<4;i++)document.getElementById('d'+i).classList.toggle('filled',i<pinEntry.length);}
+function pinPress(n){if(pinEntry.length>=4)return;pinEntry+=n;updateDots();document.getElementById('pin-error').textContent='';if(pinEntry.length===4){setTimeout(()=>{if(pinEntry===pin){unlocked=true;showSummary();}else{document.getElementById('pin-error').textContent='Incorrect PIN. Try again.';pinEntry='';updateDots();}},200);}}
+function pinBack(){pinEntry=pinEntry.slice(0,-1);updateDots();}
+function pinClear(){pinEntry='';updateDots();document.getElementById('pin-error').textContent='';}
+function lockParent(){unlocked=false;showPin();}
+function changePin(){const v=document.getElementById('new-pin').value.trim(),m=document.getElementById('pin-change-msg');if(!/^\d{4}$/.test(v)){m.textContent='Must be 4 digits.';m.style.color='#cc3333';return;}pin=v;localStorage.setItem(PK,v);document.getElementById('new-pin').value='';m.textContent='PIN updated!';m.style.color='#3B6D11';setTimeout(()=>m.textContent='',2000);}
+
+// ── SUMMARY LISTS ─────────────────────────────────────────────────────────────
+function renderSummaryLists(){
+  const dl=document.getElementById('summary-daily-list');dl.innerHTML='';
+  ['morning','afternoon','evening'].forEach(s=>{
+    const h=document.createElement('div');h.className='sec-div';h.style.cssText='font-size:10px;text-transform:none;letter-spacing:0;padding-top:6px;';h.textContent=s.charAt(0).toUpperCase()+s.slice(1);dl.appendChild(h);
+    daily[s].forEach(c=>{const r=document.createElement('div');r.className='chore-row';const done=!!dState[c.id];r.innerHTML='<span class="chore-row-name"><span>'+c.icon+'</span>'+c.name+'</span><span class="chore-row-status '+(done?'status-done':'status-pending')+'">'+(done?'✅ Done':'⏳ Pending')+'</span>';dl.appendChild(r);});
+  });
+  const wl=document.getElementById('summary-weekly-list');wl.innerHTML='';
+  weekly.forEach(c=>{const r=document.createElement('div');r.className='chore-row';const done=!!wState[c.id];r.innerHTML='<span class="chore-row-name"><span>'+c.icon+'</span>'+c.name+'</span><span class="chore-row-status '+(done?'status-done':'status-pending')+'">'+(done?'✅ Done':'⏳ Pending')+'</span>';wl.appendChild(r);});
+}
+
+// ── CHORE MANAGER ─────────────────────────────────────────────────────────────
+function renderMgrLists(){
+  const dl=document.getElementById('mgr-daily-list');dl.innerHTML='';
+  ['morning','afternoon','evening'].forEach(s=>{
+    daily[s].forEach((c,i)=>{const row=document.createElement('div');row.className='mgr-item';row.innerHTML='<span class="mgr-item-left"><span>'+c.icon+'</span><span>'+c.name+'</span><span style="font-size:11px;color:#aaa;margin-left:4px;">('+s+', +'+c.stars+'⭐)</span></span><button class="mgr-del" onclick="delDaily(\''+s+'\','+i+')">✕</button>';dl.appendChild(row);});
+  });
+  const wl=document.getElementById('mgr-weekly-list');wl.innerHTML='';
+  weekly.forEach((c,i)=>{const row=document.createElement('div');row.className='mgr-item';row.innerHTML='<span class="mgr-item-left"><span>'+c.icon+'</span><span>'+c.name+'</span><span style="font-size:11px;color:#aaa;margin-left:4px;">(+'+c.stars+'⭐)</span></span><button class="mgr-del" onclick="delWeekly('+i+')">✕</button>';wl.appendChild(row);});
+}
+function delDaily(s,i){daily[s].splice(i,1);saveChores();rebuildGrids();updateSummary();renderMgrLists();}
+function delWeekly(i){weekly.splice(i,1);saveChores();rebuildWeekly();updateSummary();renderMgrLists();}
+function addDaily(){
+  const icon=document.getElementById('add-daily-icon').value.trim()||'📌';
+  const name=document.getElementById('add-daily-name').value.trim();
+  const section=document.getElementById('add-daily-section').value;
+  const stars=parseInt(document.getElementById('add-daily-stars').value)||1;
+  const err=document.getElementById('add-daily-err');
+  if(!name){err.textContent='Enter a chore name.';return;}
+  err.textContent='';
+  daily[section].push({id:'c'+Date.now(),icon,name,stars});
+  saveChores();rebuildGrids();updateSummary();renderMgrLists();
+  document.getElementById('add-daily-icon').value='';document.getElementById('add-daily-name').value='';document.getElementById('add-daily-stars').value='';
+}
+function addWeekly(){
+  const icon=document.getElementById('add-weekly-icon').value.trim()||'📌';
+  const name=document.getElementById('add-weekly-name').value.trim();
+  const stars=parseInt(document.getElementById('add-weekly-stars').value)||2;
+  const err=document.getElementById('add-weekly-err');
+  if(!name){err.textContent='Enter a chore name.';return;}
+  err.textContent='';
+  weekly.push({id:'c'+Date.now(),icon,name,stars});
+  saveChores();rebuildWeekly();updateSummary();renderMgrLists();
+  document.getElementById('add-weekly-icon').value='';document.getElementById('add-weekly-name').value='';document.getElementById('add-weekly-stars').value='';
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+rebuildGrids();
+rebuildWeekly();
+updateSummary();
+</script>
+</body>
+</html>
